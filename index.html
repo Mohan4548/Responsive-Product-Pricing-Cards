@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#f8faff">
     <meta name="description" content="Explore flexible Nexora plans for individuals and growing teams.">
     <title>Pricing — Nexora</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23635bff'/%3E%3Crect x='8' y='13' width='3' height='9' rx='1.5' fill='%23fff'/%3E%3Crect x='14.5' y='8' width='3' height='16' rx='1.5' fill='%23fff'/%3E%3Crect x='21' y='11' width='3' height='12' rx='1.5' fill='%23fff'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -23,6 +24,7 @@
         <nav class="main-nav" aria-label="Main navigation">
           <a href="#features">Features</a>
           <a href="#pricing">Pricing</a>
+          <a href="#compare">Compare</a>
           <a href="#faq">FAQ</a>
         </nav>
         <a class="header-cta" href="#pricing">Get started <span aria-hidden="true">↗</span></a>
@@ -42,6 +44,11 @@
               <button class="billing-option is-active" type="button" data-period="monthly" aria-pressed="true">Monthly</button>
               <button class="billing-option" type="button" data-period="yearly" aria-pressed="false">Yearly</button>
             </div>
+            <div class="currency-toggle" role="group" aria-label="Currency">
+              <button class="currency-option is-active" type="button" data-currency="INR" aria-pressed="true" aria-label="Indian Rupee">₹ INR</button>
+              <button class="currency-option" type="button" data-currency="USD" aria-pressed="false" aria-label="US Dollar">$ USD</button>
+              <button class="currency-option" type="button" data-currency="EUR" aria-pressed="false" aria-label="Euro">€ EUR</button>
+            </div>
             <span class="savings-note"><span aria-hidden="true">✦</span> Save 20%</span>
           </div>
         </div>
@@ -54,6 +61,18 @@
           <h2 id="pricing-title">Find your fit</h2>
           <p>Every plan comes with the essentials to help you do your best work.</p>
         </div>
+        <div class="active-sub-bar" id="active-subscription-bar" hidden>
+          <div class="active-sub-info">
+            <span class="active-sub-badge">ACTIVE SUBSCRIPTION</span>
+            <p class="active-sub-title" id="active-sub-title"></p>
+            <p class="active-sub-meta" id="active-sub-meta"></p>
+          </div>
+          <div class="active-sub-actions">
+            <button class="sub-action-btn" type="button" id="active-sub-manage">Manage plan</button>
+            <button class="sub-action-btn" type="button" id="active-sub-receipt">Download receipt</button>
+            <button class="sub-action-btn sub-action-danger" type="button" id="active-sub-cancel">Cancel plan</button>
+          </div>
+        </div>
         <div class="pricing-grid">
           <article class="plan-card starter-card" data-plan="Starter" aria-labelledby="starter-title">
             <div class="plan-top">
@@ -64,8 +83,10 @@
             <div class="price-row">
               <span class="price-currency" aria-hidden="true">₹</span>
               <p class="price" data-monthly="499" data-yearly="4790" aria-label="499 rupees per month">499</p>
+              <span class="plan-savings-pill" hidden></span>
             </div>
             <p class="billing-label">per month</p>
+            <p class="price-subtext" aria-live="polite"></p>
             <div class="plan-divider"></div>
             <p class="features-label">Included in your plan</p>
             <ul class="feature-list">
@@ -88,8 +109,10 @@
             <div class="price-row">
               <span class="price-currency" aria-hidden="true">₹</span>
               <p class="price" data-monthly="999" data-yearly="9590" aria-label="999 rupees per month">999</p>
+              <span class="plan-savings-pill" hidden></span>
             </div>
             <p class="billing-label">per month</p>
+            <p class="price-subtext" aria-live="polite"></p>
             <div class="plan-divider"></div>
             <p class="features-label">Everything in Starter, plus</p>
             <ul class="feature-list">
@@ -112,8 +135,10 @@
             <div class="price-row">
               <span class="price-currency" aria-hidden="true">₹</span>
               <p class="price" data-monthly="1999" data-yearly="19190" aria-label="1,999 rupees per month">1,999</p>
+              <span class="plan-savings-pill" hidden></span>
             </div>
             <p class="billing-label">per month</p>
+            <p class="price-subtext" aria-live="polite"></p>
             <div class="plan-divider"></div>
             <p class="features-label">Everything in Professional, plus</p>
             <ul class="feature-list">
@@ -131,29 +156,328 @@
         <p class="price-disclaimer">Illustrative prices for this demonstration project.</p>
       </section>
 
-      <section class="features-section section-wrap" id="features" aria-labelledby="features-title">
-        <div>
-          <p class="eyebrow">Built for momentum</p>
-          <h2 id="features-title">Your work, moving forward.</h2>
+      <section class="compare-section section-wrap" id="compare" aria-labelledby="compare-title">
+        <div class="compare-header">
+          <div>
+            <p class="eyebrow">Side-by-side breakdown</p>
+            <h2 id="compare-title">Compare every detail</h2>
+          </div>
+          <button class="compare-toggle" type="button" id="compare-toggle" aria-expanded="false" aria-controls="compare-panel">
+            <span>Show full comparison</span>
+            <span class="compare-chevron" aria-hidden="true">▾</span>
+          </button>
         </div>
-        <p>Keep projects organized, make clearer decisions with useful insights, and bring your team together in one thoughtfully designed workspace.</p>
+        <div class="compare-panel" id="compare-panel" hidden>
+          <div class="compare-table-wrap" role="region" aria-label="Plan comparison table" tabindex="0">
+            <table class="compare-table">
+              <thead>
+                <tr>
+                  <th scope="col">Capability</th>
+                  <th scope="col">Starter</th>
+                  <th scope="col" class="compare-col-popular">Professional</th>
+                  <th scope="col">Team</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Active projects</th>
+                  <td>Up to 3</td>
+                  <td class="compare-col-popular">Unlimited</td>
+                  <td>Unlimited</td>
+                </tr>
+                <tr>
+                  <th scope="row">Team seats included</th>
+                  <td>1 user</td>
+                  <td class="compare-col-popular">Up to 5 users</td>
+                  <td>Up to 20 users</td>
+                </tr>
+                <tr>
+                  <th scope="row">Analytics &amp; reporting</th>
+                  <td>Basic</td>
+                  <td class="compare-col-popular">Advanced</td>
+                  <td>Enhanced + Exports</td>
+                </tr>
+                <tr>
+                  <th scope="row">Custom integrations</th>
+                  <td><span class="table-dash" aria-label="Not included">—</span></td>
+                  <td class="compare-col-popular"><span class="table-check" aria-label="Included">✓</span></td>
+                  <td><span class="table-check" aria-label="Included">✓</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">Role-based permissions</th>
+                  <td><span class="table-dash" aria-label="Not included">—</span></td>
+                  <td class="compare-col-popular"><span class="table-dash" aria-label="Not included">—</span></td>
+                  <td><span class="table-check" aria-label="Included">✓</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">Support response</th>
+                  <td>Email (48h)</td>
+                  <td class="compare-col-popular">Priority email (12h)</td>
+                  <td>Dedicated channel (4h)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="features-section section-wrap" id="features" aria-labelledby="features-title">
+        <div class="features-banner">
+          <div>
+            <p class="eyebrow">Built for momentum</p>
+            <h2 id="features-title">Your work, moving forward.</h2>
+          </div>
+          <p>Keep projects organized, make clearer decisions with useful insights, and bring your team together in one thoughtfully designed workspace.</p>
+        </div>
+        <div class="highlights-grid">
+          <article class="highlight-card">
+            <span class="highlight-icon" aria-hidden="true">⚡</span>
+            <h3>Fast setup</h3>
+            <p>Launch a workspace in minutes with pre-built templates and clean project views.</p>
+          </article>
+          <article class="highlight-card">
+            <span class="highlight-icon" aria-hidden="true">📊</span>
+            <h3>Actionable insights</h3>
+            <p>Track delivery velocity and team workload with real-time dashboards.</p>
+          </article>
+          <article class="highlight-card">
+            <span class="highlight-icon" aria-hidden="true">🔒</span>
+            <h3>Granular controls</h3>
+            <p>Manage member permissions and workspace access safely as your team scales.</p>
+          </article>
+        </div>
       </section>
 
       <section class="faq-section section-wrap" id="faq" aria-labelledby="faq-title">
         <div class="faq-intro">
           <p class="eyebrow">Good to know</p>
           <h2 id="faq-title">A few quick answers</h2>
+          <p class="faq-subtitle">Everything you need to know about switching plans, billing cycles, and seats.</p>
         </div>
-        <div class="faq-item">
-          <h3>Can I change my plan later?</h3>
-          <p>Yes. Choose the plan that works for you now and change it whenever your needs evolve.</p>
-        </div>
-        <div class="faq-item">
-          <h3>What does yearly billing mean?</h3>
-          <p>Yearly billing shows the illustrative total for one year. Select either billing period above to see the corresponding plan prices.</p>
+        <div class="faq-list">
+          <div class="faq-item">
+            <h3>
+              <button class="faq-trigger" type="button" aria-expanded="true" aria-controls="faq-answer-1" id="faq-btn-1">
+                <span>Can I change my plan later?</span>
+                <span class="faq-plus" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-answer" id="faq-answer-1" role="region" aria-labelledby="faq-btn-1">
+              <p>Yes. Choose the plan that works for you now and upgrade or downgrade whenever your needs evolve.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <h3>
+              <button class="faq-trigger" type="button" aria-expanded="false" aria-controls="faq-answer-2" id="faq-btn-2">
+                <span>What does yearly billing mean?</span>
+                <span class="faq-plus" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-answer" id="faq-answer-2" role="region" aria-labelledby="faq-btn-2" hidden>
+              <p>Yearly billing shows the illustrative total for one year at a 20% discount compared to paying monthly for twelve months.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <h3>
+              <button class="faq-trigger" type="button" aria-expanded="false" aria-controls="faq-answer-3" id="faq-btn-3">
+                <span>Can I switch currencies or estimate extra seats?</span>
+                <span class="faq-plus" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-answer" id="faq-answer-3" role="region" aria-labelledby="faq-btn-3" hidden>
+              <p>Yes. Use the currency toggle above to view prices in INR, USD, or EUR, or click any plan button to customize seat count and add-ons.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <h3>
+              <button class="faq-trigger" type="button" aria-expanded="false" aria-controls="faq-answer-4" id="faq-btn-4">
+                <span>Is there a free trial or hidden setup fee?</span>
+                <span class="faq-plus" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-answer" id="faq-answer-4" role="region" aria-labelledby="faq-btn-4" hidden>
+              <p>Starter includes free access to try out core workflows, and every plan comes with zero setup or hidden cancellation fees.</p>
+            </div>
+          </div>
         </div>
       </section>
     </main>
+
+    <div class="modal-backdrop" id="plan-modal" hidden>
+      <div class="plan-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-plan-title" aria-describedby="modal-plan-subtitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow" id="modal-eyebrow">Step 1 of 3 · Configure</p>
+            <h2 id="modal-plan-title">Customize your plan</h2>
+            <p class="modal-subtitle" id="modal-plan-subtitle">Estimate your total and review what is included.</p>
+          </div>
+          <button class="modal-close" type="button" id="modal-close" aria-label="Close plan configurator">✕</button>
+        </div>
+
+        <ol class="modal-steps" aria-label="Subscription steps">
+          <li class="modal-step is-active" data-step="configure">1. Configure</li>
+          <li class="modal-step" data-step="checkout">2. Checkout</li>
+          <li class="modal-step" data-step="receipt">3. Receipt</li>
+        </ol>
+
+        <div class="modal-pane" id="modal-step-configure">
+          <div class="modal-controls">
+            <div class="modal-control-row">
+              <span class="modal-label">Billing cycle</span>
+              <div class="modal-cycle-switch" role="group" aria-label="Modal billing period">
+                <button class="modal-cycle-btn" type="button" data-modal-period="monthly">Monthly</button>
+                <button class="modal-cycle-btn" type="button" data-modal-period="yearly">Yearly (20% off)</button>
+              </div>
+            </div>
+
+            <div class="modal-control-row">
+              <label class="modal-label" for="seat-count">Team seats</label>
+              <div class="seat-stepper">
+                <button class="stepper-btn" type="button" id="seat-decrease" aria-label="Decrease seats">−</button>
+                <input class="seat-input" type="number" id="seat-count" min="1" max="100" value="1" aria-label="Number of team seats">
+                <button class="stepper-btn" type="button" id="seat-increase" aria-label="Increase seats">+</button>
+              </div>
+            </div>
+
+            <label class="addon-toggle">
+              <input type="checkbox" id="priority-addon">
+              <span class="addon-info">
+                <strong>Dedicated onboarding &amp; SLA</strong>
+                <small>Guided setup session + 99.9% uptime guarantee</small>
+              </span>
+              <span class="addon-price" id="addon-price-label"></span>
+            </label>
+
+            <div class="promo-row">
+              <label class="sr-only" for="promo-input">Promo code</label>
+              <input class="promo-input" type="text" id="promo-input" placeholder="Promo code (try NEXORA10 or SAVE20)" autocomplete="off">
+              <button class="promo-apply-btn" type="button" id="promo-apply">Apply</button>
+            </div>
+            <p class="promo-status" id="promo-status" role="status" aria-live="polite"></p>
+          </div>
+
+          <div class="modal-summary">
+            <div class="summary-line">
+              <span>Base plan (<span id="summary-plan-name">Starter</span>)</span>
+              <strong id="summary-base-price"></strong>
+            </div>
+            <div class="summary-line" id="summary-extra-seats-row" hidden>
+              <span>Extra seats (<span id="summary-extra-seats-count">0</span>)</span>
+              <strong id="summary-extra-seats-price"></strong>
+            </div>
+            <div class="summary-line" id="summary-addon-row" hidden>
+              <span>Dedicated onboarding &amp; SLA</span>
+              <strong id="summary-addon-price"></strong>
+            </div>
+            <div class="summary-line summary-discount" id="summary-discount-row" hidden>
+              <span>Promo (<span id="summary-promo-code"></span>)</span>
+              <strong id="summary-discount-amount"></strong>
+            </div>
+            <div class="summary-line">
+              <span>Estimated tax (18% GST)</span>
+              <strong id="summary-tax-price"></strong>
+            </div>
+            <div class="summary-divider"></div>
+            <div class="summary-total">
+              <div>
+                <span>Total due today</span>
+                <small id="summary-period-note"></small>
+              </div>
+              <strong class="summary-total-value" id="summary-total-price"></strong>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button class="plan-button plan-button-light" type="button" id="modal-cancel">Keep browsing</button>
+            <button class="plan-button plan-button-primary" type="button" id="modal-to-checkout">Continue to checkout <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+
+        <form class="modal-pane" id="modal-step-checkout" novalidate hidden>
+          <div class="checkout-order-pill">
+            <span id="checkout-summary-label"></span>
+            <strong id="checkout-summary-total"></strong>
+          </div>
+
+          <div class="checkout-fields">
+            <div class="field-group">
+              <label class="field-label" for="checkout-workspace">Workspace or company name</label>
+              <input class="field-input" type="text" id="checkout-workspace" required placeholder="e.g. Acme Studio">
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="checkout-email">Billing email</label>
+              <input class="field-input" type="email" id="checkout-email" required placeholder="billing@company.com">
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">Payment method</span>
+              <div class="payment-tabs" role="group" aria-label="Payment method">
+                <button class="payment-tab is-active" type="button" data-pay-method="card" aria-pressed="true">Card</button>
+                <button class="payment-tab" type="button" data-pay-method="upi" aria-pressed="false">UPI</button>
+                <button class="payment-tab" type="button" data-pay-method="invoice" aria-pressed="false">Invoice</button>
+              </div>
+            </div>
+
+            <div class="payment-panel" id="pay-panel-card">
+              <div class="field-group">
+                <label class="field-label" for="card-number">Card number (sandbox)</label>
+                <input class="field-input" type="text" id="card-number" inputmode="numeric" maxlength="19" placeholder="4242 4242 4242 4242">
+              </div>
+              <div class="field-split">
+                <div class="field-group">
+                  <label class="field-label" for="card-expiry">Expiry</label>
+                  <input class="field-input" type="text" id="card-expiry" inputmode="numeric" maxlength="5" placeholder="12/28">
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="card-cvc">CVC</label>
+                  <input class="field-input" type="text" id="card-cvc" inputmode="numeric" maxlength="4" placeholder="123">
+                </div>
+              </div>
+            </div>
+
+            <div class="payment-panel" id="pay-panel-upi" hidden>
+              <div class="field-group">
+                <label class="field-label" for="upi-id">UPI ID</label>
+                <input class="field-input" type="text" id="upi-id" placeholder="name@upi">
+              </div>
+            </div>
+
+            <div class="payment-panel" id="pay-panel-invoice" hidden>
+              <div class="field-group">
+                <label class="field-label" for="po-number">PO reference or GSTIN (optional)</label>
+                <input class="field-input" type="text" id="po-number" placeholder="PO-2026-001">
+              </div>
+            </div>
+          </div>
+
+          <p class="checkout-sandbox-note">Sandbox checkout: no real payment or network charge is made.</p>
+          <p class="modal-feedback is-error" id="checkout-error" role="alert" aria-live="assertive"></p>
+
+          <div class="modal-actions">
+            <button class="plan-button plan-button-light" type="button" id="checkout-back">← Back</button>
+            <button class="plan-button plan-button-primary" type="submit" id="checkout-submit">Complete subscription <span aria-hidden="true">✓</span></button>
+          </div>
+        </form>
+
+        <div class="modal-pane" id="modal-step-receipt" hidden>
+          <div class="receipt-banner">
+            <span class="receipt-check" aria-hidden="true">✓</span>
+            <div>
+              <h3>Subscription active</h3>
+              <p>Your workspace is ready and saved in this browser.</p>
+            </div>
+          </div>
+
+          <dl class="receipt-details" id="receipt-details"></dl>
+
+          <div class="modal-actions">
+            <button class="plan-button plan-button-light" type="button" id="receipt-download">Download receipt</button>
+            <button class="plan-button plan-button-primary" type="button" id="receipt-done">Done</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <footer class="site-footer">
       <div class="footer-inner">
