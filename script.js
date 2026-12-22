@@ -29,9 +29,17 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const PLAN_META = {
-    Starter: { includedSeats: 1, ctaLabel: "Start Free" },
+    Starter: { includedSeats: 1, ctaLabel: "Start 14-day free trial" },
     Professional: { includedSeats: 5, ctaLabel: "Choose Professional" },
     Team: { includedSeats: 20, ctaLabel: "Choose Team" },
+  };
+
+  const REGIONAL_TAX = {
+    IN: { rate: 0.18, label: "Estimated tax (18% GST)" },
+    US: { rate: 0.08, label: "Estimated tax (8% Sales Tax)" },
+    UK: { rate: 0.2, label: "Estimated tax (20% VAT)" },
+    EU: { rate: 0.19, label: "Estimated tax (19% VAT)" },
+    SG: { rate: 0.09, label: "Estimated tax (9% GST)" },
   };
 
   const PROMO_CODES = {
@@ -40,15 +48,21 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const YEARLY_DISCOUNT_FACTOR = 0.8;
-  const TAX_RATE = 0.18;
   const SUBSCRIPTION_STORAGE_KEY = "nexora-subscription";
 
+  const siteHeader = document.querySelector(".site-header");
+  const navLinks = Array.from(document.querySelectorAll(".main-nav a"));
   const billingButtons = Array.from(document.querySelectorAll(".billing-option"));
   const currencyButtons = Array.from(document.querySelectorAll(".currency-option"));
   const planCards = Array.from(document.querySelectorAll(".plan-card"));
   const planButtons = Array.from(document.querySelectorAll(".plan-card .plan-button"));
   const selectionStatus = document.querySelector(".selection-status");
   const headerCta = document.querySelector(".header-cta");
+
+  const teamSizeSlider = document.querySelector("#team-size-slider");
+  const teamSizeOutput = document.querySelector("#team-size-output");
+  const estimatorRecommendation = document.querySelector("#estimator-recommendation");
+  const presetChips = Array.from(document.querySelectorAll("[data-preset-seats]"));
 
   const activeSubBar = document.querySelector("#active-subscription-bar");
   const activeSubTitle = document.querySelector("#active-sub-title");
@@ -58,8 +72,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const activeSubCancelBtn = document.querySelector("#active-sub-cancel");
 
   const compareToggle = document.querySelector("#compare-toggle");
+  const compareDiffToggle = document.querySelector("#compare-diff-toggle");
   const comparePanel = document.querySelector("#compare-panel");
+  const sharedCompareRows = Array.from(document.querySelectorAll('.compare-table tbody tr[data-shared="true"]'));
   const faqTriggers = Array.from(document.querySelectorAll(".faq-trigger"));
+  const appToast = document.querySelector("#app-toast");
 
   const modalBackdrop = document.querySelector("#plan-modal");
   const modalDialog = modalBackdrop.querySelector(".plan-modal-dialog");
@@ -96,6 +113,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const summaryDiscountRow = document.querySelector("#summary-discount-row");
   const summaryPromoCode = document.querySelector("#summary-promo-code");
   const summaryDiscountAmount = document.querySelector("#summary-discount-amount");
+  const summaryTaxLabel = document.querySelector("#summary-tax-label");
   const summaryTaxPrice = document.querySelector("#summary-tax-price");
   const summaryPeriodNote = document.querySelector("#summary-period-note");
   const summaryTotalPrice = document.querySelector("#summary-total-price");
@@ -105,12 +123,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const checkoutSummaryTotal = document.querySelector("#checkout-summary-total");
   const checkoutWorkspaceInput = document.querySelector("#checkout-workspace");
   const checkoutEmailInput = document.querySelector("#checkout-email");
+  const checkoutRegionSelect = document.querySelector("#checkout-region");
   const paymentTabs = Array.from(document.querySelectorAll(".payment-tab"));
   const paymentPanels = {
     card: document.querySelector("#pay-panel-card"),
     upi: document.querySelector("#pay-panel-upi"),
     invoice: document.querySelector("#pay-panel-invoice"),
   };
+  const cardBrandBadge = document.querySelector("#card-brand-badge");
   const cardNumberInput = document.querySelector("#card-number");
   const cardExpiryInput = document.querySelector("#card-expiry");
   const cardCvcInput = document.querySelector("#card-cvc");
@@ -121,16 +141,42 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const receiptDetails = document.querySelector("#receipt-details");
   const receiptDownloadBtn = document.querySelector("#receipt-download");
+  const receiptPrintBtn = document.querySelector("#receipt-print");
   const receiptDoneBtn = document.querySelector("#receipt-done");
+
+  const talkToSalesBtn = document.querySelector("#talk-to-sales-btn");
+  const salesModalBackdrop = document.querySelector("#sales-modal");
+  const salesCloseBtn = document.querySelector("#sales-close");
+  const salesCancelBtn = document.querySelector("#sales-cancel");
+  const salesForm = document.querySelector("#sales-form");
+  const salesNameInput = document.querySelector("#sales-name");
+  const salesEmailInput = document.querySelector("#sales-email");
+  const salesSeatsSelect = document.querySelector("#sales-seats");
+  const salesNotesInput = document.querySelector("#sales-notes");
+  const salesError = document.querySelector("#sales-error");
 
   let selectedPeriod = "monthly";
   let selectedCurrency = "INR";
+  let previewSeats = 1;
   let activePlanName = "Professional";
   let appliedPromo = null;
   let paymentMethod = "card";
   let activeSubscription = null;
   let latestTotals = null;
   let lastTriggerButton = null;
+  let toastTimer = null;
+
+  function showToast(message) {
+    if (!appToast) {
+      return;
+    }
+    appToast.textContent = message;
+    appToast.hidden = false;
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      appToast.hidden = true;
+    }, 3200);
+  }
 
   function formatNumber(amount, currencyCode = selectedCurrency) {
     return new Intl.NumberFormat(CURRENCIES[currencyCode].locale, {
@@ -179,6 +225,27 @@ document.addEventListener("DOMContentLoaded", () => {
     return Math.min(100, parsed);
   }
 
+  function getActiveTaxConfig() {
+    const regionCode = checkoutRegionSelect?.value || "IN";
+    return REGIONAL_TAX[regionCode] || REGIONAL_TAX.IN;
+  }
+
+  function detectCardBrand(digits) {
+    if (/^4/.test(digits)) {
+      return "VISA";
+    }
+    if (/^(5[1-5]|2[2-7])/.test(digits)) {
+      return "MASTERCARD";
+    }
+    if (/^3[47]/.test(digits)) {
+      return "AMEX";
+    }
+    if (/^(60|65|81|82)/.test(digits)) {
+      return "RUPAY";
+    }
+    return "CARD";
+  }
+
   function calculateTotals() {
     const meta = PLAN_META[activePlanName];
     const seats = clampSeats(seatInput.value);
@@ -189,7 +256,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const subtotal = basePrice + extraSeatsTotal + addonCost;
     const discountAmount = appliedPromo ? Math.round(subtotal * appliedPromo.rate) : 0;
     const taxable = Math.max(0, subtotal - discountAmount);
-    const taxAmount = Math.round(taxable * TAX_RATE);
+    const taxConfig = getActiveTaxConfig();
+    const taxAmount = Math.round(taxable * taxConfig.rate);
     const total = taxable + taxAmount;
 
     return {
@@ -202,25 +270,62 @@ document.addEventListener("DOMContentLoaded", () => {
       addonCost,
       subtotal,
       discountAmount,
+      taxLabel: taxConfig.label,
       taxAmount,
       total,
     };
   }
 
-  function updatePricingDisplay() {
+  function getRecommendedPlanForSeats(seats) {
+    if (seats <= 1) {
+      return "Starter";
+    }
+    if (seats <= 5) {
+      return "Professional";
+    }
+    return "Team";
+  }
+
+  function updatePricingDisplay(animate = false) {
     const currencyConfig = CURRENCIES[selectedCurrency];
     const periodLabel = selectedPeriod === "monthly" ? "per month" : "per year";
+    const recommendedPlan = previewSeats > 1 ? getRecommendedPlanForSeats(previewSeats) : null;
+
+    if (teamSizeOutput) {
+      teamSizeOutput.textContent = `${previewSeats} ${previewSeats === 1 ? "seat" : "seats"}`;
+    }
+    if (estimatorRecommendation) {
+      if (previewSeats === 1) {
+        estimatorRecommendation.textContent = "Adjust seats to preview total cost and recommended tier.";
+      } else {
+        const recMeta = PLAN_META[recommendedPlan];
+        estimatorRecommendation.textContent = `Recommended for ${previewSeats} seats: ${recommendedPlan} (includes up to ${recMeta.includedSeats} seats).`;
+      }
+    }
+    presetChips.forEach((chip) => {
+      chip.classList.toggle("is-active", Number(chip.dataset.presetSeats) === previewSeats);
+    });
 
     planCards.forEach((card) => {
+      const planName = card.dataset.plan;
+      const meta = PLAN_META[planName];
+      const priceRow = card.querySelector(".price-row");
       const priceEl = card.querySelector(".price");
       const currencyEl = card.querySelector(".price-currency");
       const billingLabelEl = card.querySelector(".billing-label");
       const savingsPill = card.querySelector(".plan-savings-pill");
       const subtextEl = card.querySelector(".price-subtext");
+      const fitBadge = card.querySelector(".fit-badge");
+      const seatEstimateNote = card.querySelector(".seat-estimate-note");
 
       const monthlyValue = convertFromInr(Number(priceEl.dataset.monthly));
       const yearlyValue = convertFromInr(Number(priceEl.dataset.yearly));
       const activeValue = selectedPeriod === "monthly" ? monthlyValue : yearlyValue;
+
+      if (animate && priceRow) {
+        priceRow.classList.add("is-updating");
+        window.setTimeout(() => priceRow.classList.remove("is-updating"), 140);
+      }
 
       currencyEl.textContent = currencyConfig.symbol;
       priceEl.textContent = formatNumber(activeValue);
@@ -239,6 +344,29 @@ document.addEventListener("DOMContentLoaded", () => {
       } else {
         savingsPill.hidden = true;
         subtextEl.textContent = "Billed monthly";
+      }
+
+      const isRecommended = recommendedPlan === planName;
+      card.classList.toggle("is-recommended", isRecommended);
+      if (fitBadge) {
+        fitBadge.hidden = !isRecommended;
+        if (isRecommended) {
+          fitBadge.textContent = `Best for ${previewSeats} seats`;
+        }
+      }
+
+      if (seatEstimateNote) {
+        if (previewSeats > 1) {
+          const extraSeats = Math.max(0, previewSeats - meta.includedSeats);
+          const estTotal = activeValue + extraSeats * getExtraSeatCost();
+          seatEstimateNote.textContent =
+            extraSeats > 0
+              ? `Est. for ${previewSeats} seats: ${formatMoney(estTotal)}/${selectedPeriod === "monthly" ? "mo" : "yr"} (+${extraSeats} extra)`
+              : `Covers all ${previewSeats} seats: ${formatMoney(estTotal)}/${selectedPeriod === "monthly" ? "mo" : "yr"}`;
+          seatEstimateNote.hidden = false;
+        } else {
+          seatEstimateNote.hidden = true;
+        }
       }
     });
   }
@@ -315,13 +443,13 @@ document.addEventListener("DOMContentLoaded", () => {
     renderActiveSubscriptionBar();
   }
 
-  function setBillingPeriod(period) {
+  function setBillingPeriod(period, animate = false) {
     if (period !== "monthly" && period !== "yearly") {
       throw new RangeError(`Unsupported billing period: ${period}`);
     }
     selectedPeriod = period;
     updateToggleButtons();
-    updatePricingDisplay();
+    updatePricingDisplay(animate);
     if (!modalBackdrop.hidden) {
       updateModalSummary();
     }
@@ -333,10 +461,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     selectedCurrency = currencyCode;
     updateToggleButtons();
-    updatePricingDisplay();
+    updatePricingDisplay(true);
     if (!modalBackdrop.hidden) {
       updateModalSummary();
     }
+  }
+
+  function setPreviewSeats(seats) {
+    previewSeats = Math.max(1, Math.min(30, Number.parseInt(seats, 10) || 1));
+    if (teamSizeSlider) {
+      teamSizeSlider.value = String(previewSeats);
+      const pct = ((previewSeats - 1) / 29) * 100;
+      teamSizeSlider.style.setProperty("--slider-pct", `${pct.toFixed(1)}%`);
+    }
+    updatePricingDisplay(false);
   }
 
   function updateModalSummary() {
@@ -374,6 +512,9 @@ document.addEventListener("DOMContentLoaded", () => {
       summaryDiscountRow.hidden = true;
     }
 
+    if (summaryTaxLabel) {
+      summaryTaxLabel.textContent = totals.taxLabel;
+    }
     summaryTaxPrice.textContent = formatMoney(totals.taxAmount);
     summaryPeriodNote.textContent =
       selectedPeriod === "monthly" ? "Billed monthly" : "Billed yearly (20% savings applied)";
@@ -402,7 +543,7 @@ document.addEventListener("DOMContentLoaded", () => {
       checkout: {
         eyebrow: "Step 2 of 3 · Checkout",
         title: "Billing details",
-        subtitle: "Enter workspace information to complete your sandbox order.",
+        subtitle: "Enter your organization details to provision your workspace.",
       },
       receipt: {
         eyebrow: "Step 3 of 3 · Receipt",
@@ -480,8 +621,8 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     const lines = [
-      "NEXORA SUBSCRIPTION RECEIPT (SANDBOX)",
-      "=====================================",
+      "NEXORA TECHNOLOGIES INC. — SUBSCRIPTION INVOICE",
+      "=================================================",
       `Invoice ID     : #${subscription.invoiceId}`,
       `Issued Date    : ${subscription.issuedDate}`,
       `Next Renewal   : ${subscription.renewalDate}`,
@@ -493,9 +634,9 @@ document.addEventListener("DOMContentLoaded", () => {
       `Add-on SLA     : ${subscription.addonEnabled ? "Included" : "No"}`,
       `Promo Code     : ${subscription.promoCode || "None"}`,
       `Payment Method : ${subscription.paymentLabel}`,
-      `Total Paid     : ${subscription.totalFormatted} (incl. 18% GST)`,
+      `Total Paid     : ${subscription.totalFormatted} (${subscription.taxLabel || "incl. tax"})`,
       "",
-      "Thank you for trying Nexora.",
+      "Thank you for choosing Nexora.",
     ];
     const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -536,7 +677,7 @@ document.addEventListener("DOMContentLoaded", () => {
         promoStatus.classList.remove("is-error");
       }
     } else {
-      seatInput.value = String(meta.includedSeats);
+      seatInput.value = String(previewSeats > 1 ? previewSeats : meta.includedSeats);
       addonCheckbox.checked = false;
       appliedPromo = null;
       promoInput.value = "";
@@ -591,6 +732,7 @@ document.addEventListener("DOMContentLoaded", () => {
     appliedPromo = { code, ...promo };
     promoStatus.textContent = `${code} applied (${promo.label}).`;
     updateModalSummary();
+    showToast(`Promo ${code} applied (${promo.label}).`);
   }
 
   function validateCheckout() {
@@ -614,7 +756,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (digits.length < 12) {
         cardNumberInput.focus();
-        return "Enter a sandbox card number with at least 12 digits (e.g. 4242 4242 4242 4242).";
+        return "Enter a valid card number (12–16 digits).";
       }
       if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry)) {
         cardExpiryInput.focus();
@@ -645,7 +787,8 @@ document.addEventListener("DOMContentLoaded", () => {
   function buildPaymentLabel() {
     if (paymentMethod === "card") {
       const digits = cardNumberInput.value.replace(/\D/g, "");
-      return `Card ending in ${digits.slice(-4) || "4242"}`;
+      const brand = detectCardBrand(digits);
+      return `${brand} ending in ${digits.slice(-4) || "8841"}`;
     }
     if (paymentMethod === "upi") {
       return `UPI (${upiIdInput.value.trim()})`;
@@ -674,7 +817,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   billingButtons.forEach((button) => {
     button.addEventListener("click", () => {
-      setBillingPeriod(button.dataset.period);
+      setBillingPeriod(button.dataset.period, true);
+    });
+  });
+
+  teamSizeSlider?.addEventListener("input", () => {
+    setPreviewSeats(teamSizeSlider.value);
+  });
+
+  presetChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      setPreviewSeats(chip.dataset.presetSeats);
     });
   });
 
@@ -708,11 +861,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
   activeSubReceiptBtn?.addEventListener("click", () => {
     downloadReceiptFile(activeSubscription);
+    showToast(`Receipt #${activeSubscription?.invoiceId} downloaded.`);
   });
 
   activeSubCancelBtn?.addEventListener("click", () => {
     saveSubscription(null);
     selectionStatus.textContent = "Subscription cancelled. Select any plan to start again.";
+    showToast("Subscription cancelled.");
+  });
+
+  compareDiffToggle?.addEventListener("click", () => {
+    const showDiffOnly = compareDiffToggle.getAttribute("aria-pressed") !== "true";
+    compareDiffToggle.setAttribute("aria-pressed", String(showDiffOnly));
+    sharedCompareRows.forEach((row) => {
+      row.hidden = showDiffOnly;
+    });
   });
 
   compareToggle?.addEventListener("click", () => {
@@ -721,7 +884,7 @@ document.addEventListener("DOMContentLoaded", () => {
     compareToggle.setAttribute("aria-expanded", String(willExpand));
     const labelSpan = compareToggle.querySelector("span:first-child");
     if (labelSpan) {
-      labelSpan.textContent = willExpand ? "Hide full comparison" : "Show full comparison";
+      labelSpan.textContent = willExpand ? "Collapse table" : "Expand table";
     }
   });
 
@@ -782,7 +945,12 @@ document.addEventListener("DOMContentLoaded", () => {
   cardNumberInput?.addEventListener("input", () => {
     const digits = cardNumberInput.value.replace(/\D/g, "").slice(0, 16);
     cardNumberInput.value = digits.replace(/(.{4})/g, "$1 ").trim();
+    if (cardBrandBadge) {
+      cardBrandBadge.textContent = detectCardBrand(digits);
+    }
   });
+
+  checkoutRegionSelect?.addEventListener("change", updateModalSummary);
 
   cardExpiryInput?.addEventListener("input", () => {
     const digits = cardExpiryInput.value.replace(/\D/g, "").slice(0, 4);
@@ -818,6 +986,7 @@ document.addEventListener("DOMContentLoaded", () => {
       seats: latestTotals.seats,
       addonEnabled: latestTotals.addonEnabled,
       promoCode: appliedPromo ? appliedPromo.code : null,
+      taxLabel: latestTotals.taxLabel,
       paymentLabel: buildPaymentLabel(),
       totalFormatted: formatMoney(latestTotals.total),
     };
@@ -826,10 +995,65 @@ document.addEventListener("DOMContentLoaded", () => {
     renderReceipt(subscription);
     setModalStep("receipt");
     selectionStatus.textContent = `Active plan: ${subscription.plan} (${subscription.seats} ${subscription.seats === 1 ? "seat" : "seats"}, ${subscription.period === "monthly" ? "Monthly" : "Yearly"}) — ${subscription.totalFormatted}.`;
+    showToast(`${subscription.plan} plan activated!`);
   });
 
   receiptDownloadBtn?.addEventListener("click", () => {
     downloadReceiptFile(activeSubscription);
+    showToast(`Receipt #${activeSubscription?.invoiceId} downloaded.`);
+  });
+
+  receiptPrintBtn?.addEventListener("click", () => {
+    window.print();
+  });
+
+  function openSalesModal() {
+    if (!salesModalBackdrop) {
+      return;
+    }
+    salesError.textContent = "";
+    salesModalBackdrop.hidden = false;
+    document.body.style.overflow = "hidden";
+    salesNameInput?.focus();
+  }
+
+  function closeSalesModal() {
+    if (!salesModalBackdrop || salesModalBackdrop.hidden) {
+      return;
+    }
+    salesModalBackdrop.hidden = true;
+    document.body.style.overflow = "";
+    talkToSalesBtn?.focus();
+  }
+
+  talkToSalesBtn?.addEventListener("click", openSalesModal);
+  salesCloseBtn?.addEventListener("click", closeSalesModal);
+  salesCancelBtn?.addEventListener("click", closeSalesModal);
+  salesModalBackdrop?.addEventListener("click", (event) => {
+    if (event.target === salesModalBackdrop) {
+      closeSalesModal();
+    }
+  });
+
+  salesForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = salesNameInput.value.trim();
+    const email = salesEmailInput.value.trim();
+    if (name.length < 2) {
+      salesError.textContent = "Please enter your full name.";
+      salesNameInput.focus();
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      salesError.textContent = "Please enter a valid work email address.";
+      salesEmailInput.focus();
+      return;
+    }
+    const seatsRange = salesSeatsSelect.value;
+    salesForm.reset();
+    closeSalesModal();
+    selectionStatus.textContent = `Enterprise quote request received for ${name} (${seatsRange} seats). Our team will reply to ${email}.`;
+    showToast("Enterprise quote request sent!");
   });
 
   receiptDoneBtn?.addEventListener("click", closePlanModal);
@@ -842,6 +1066,10 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && salesModalBackdrop && !salesModalBackdrop.hidden) {
+      closeSalesModal();
+      return;
+    }
     if (modalBackdrop.hidden) {
       return;
     }
@@ -876,6 +1104,56 @@ document.addEventListener("DOMContentLoaded", () => {
     yearElement.textContent = String(new Date().getFullYear());
   }
 
+  const syncHeaderScroll = () => {
+    if (siteHeader) {
+      siteHeader.classList.toggle("is-scrolled", window.scrollY > 12);
+    }
+  };
+  window.addEventListener("scroll", syncHeaderScroll, { passive: true });
+  syncHeaderScroll();
+
+  if ("IntersectionObserver" in window && navLinks.length > 0) {
+    const sectionMap = new Map(
+      navLinks
+        .map((link) => {
+          const id = link.getAttribute("href")?.slice(1);
+          const section = id ? document.getElementById(id) : null;
+          return section ? [section, link] : null;
+        })
+        .filter(Boolean)
+    );
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) {
+            return;
+          }
+          const activeLink = sectionMap.get(entry.target);
+          if (!activeLink) {
+            return;
+          }
+          navLinks.forEach((link) => link.classList.toggle("is-current", link === activeLink));
+        });
+      },
+      { rootMargin: "-35% 0px -55% 0px" }
+    );
+
+    sectionMap.forEach((_, section) => observer.observe(section));
+  }
+
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const sheenTargets = Array.from(document.querySelectorAll(".plan-card, .highlight-card"));
+    sheenTargets.forEach((card) => {
+      card.addEventListener("pointermove", (event) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+        card.style.setProperty("--my", `${event.clientY - rect.top}px`);
+      });
+    });
+  }
+
+  setPreviewSeats(1);
   setBillingPeriod("monthly");
   restoreSubscription();
 });
